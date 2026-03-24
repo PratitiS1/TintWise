@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Web Based Color Contrast Checker</title>
+
+  <style>
+    :root {
+      --bg: #f4f4f4;
+      --card: #ffffff;
+      --text: #111;
+      --accent: #2563eb;
+    }
+
+    body.dark {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --accent: #38bdf8;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.3s, color 0.3s;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: auto;
+      padding: 2rem;
+    }
+
+    h1 {
+      margin-bottom: 1rem;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .card {
+      background: var(--card);
+      padding: 1rem;
+      border-radius: 10px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+    }
+
+    label {
+      font-size: 0.9rem;
+      margin-bottom: 0.25rem;
+      display: block;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 0.5rem;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    .preview {
+      padding: 2rem;
+      border-radius: 10px;
+      text-align: center;
+      margin-top: 1rem;
+    }
+
+    .result {
+      margin-top: 1rem;
+      font-weight: 600;
+    }
+
+    .pass {
+      color: #16a34a;
+    }
+
+    .fail {
+      color: #dc2626;
+    }
+
+    .toggle {
+      cursor: pointer;
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 20px;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>WCAG 2.1 Color Contrast Checker</h1>
+
+    <!-- Dark / Light Mode Button -->
+    <button class="toggle" onclick="toggleDarkMode()">Switch to Dark Mode</button>
+
+    <div class="controls">
+      <div class="card">
+        <label>Text Color</label>
+        <input type="color" id="textColor" value="#000000">
+      </div>
+
+      <div class="card">
+        <label>Background Color</label>
+        <input type="color" id="bgColor" value="#ffffff">
+      </div>
+
+      <div class="card">
+        <label>Font Size (px)</label>
+        <input type="number" id="fontSize" value="16">
+      </div>
+
+      <div class="card">
+        <label>Preview Text</label>
+        <textarea id="textInput">Write Here And Check It Live </textarea>
+      </div>
+    </div>
+
+    <div class="card preview" id="preview">
+      Accessible design matters.
+    </div>
+
+    <div class="result" id="result"></div>
+  </div>
+
+  <script>
+    const textColor = document.getElementById("textColor");
+    const bgColor = document.getElementById("bgColor");
+    const fontSize = document.getElementById("fontSize");
+    const textInput = document.getElementById("textInput");
+    const preview = document.getElementById("preview");
+    const result = document.getElementById("result");
+
+    function luminance(r, g, b) {
+      const a = [r, g, b].map(v => {
+        v /= 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      });
+      return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
+    }
+
+    function contrastRatio(hex1, hex2) {
+      const rgb = hex => [
+        parseInt(hex.substr(1,2),16),
+        parseInt(hex.substr(3,2),16),
+        parseInt(hex.substr(5,2),16)
+      ];
+
+      const l1 = luminance(...rgb(hex1));
+      const l2 = luminance(...rgb(hex2));
+
+      return ((Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05)).toFixed(2);
+    }
+
+    function updatePreview() {
+      preview.style.color = textColor.value;
+      preview.style.background = bgColor.value;
+      preview.style.fontSize = fontSize.value + "px";
+      preview.textContent = textInput.value;
+
+      const ratio = contrastRatio(textColor.value, bgColor.value);
+      const isLargeText = fontSize.value >= 24 || fontSize.value >= 18.66;
+
+      const passAA = isLargeText ? ratio >= 3 : ratio >= 4.5;
+      const passAAA = isLargeText ? ratio >= 4.5 : ratio >= 7;
+
+      result.innerHTML = `
+        Contrast Ratio: <strong>${ratio}:1</strong><br>
+        AA: <span class="${passAA ? 'pass' : 'fail'}">${passAA ? 'Pass' : 'Fail'}</span> |
+        AAA: <span class="${passAAA ? 'pass' : 'fail'}">${passAAA ? 'Pass' : 'Fail'}</span>
+      `;
+    }
+
+    function toggleDarkMode() {
+      const body = document.body;
+      const button = document.querySelector(".toggle");
+
+      body.classList.toggle("dark");
+
+      if (body.classList.contains("dark")) {
+        button.textContent = "Switch to Light Mode";
+      } else {
+        button.textContent = "Switch to Dark Mode";
+      }
+    }
+
+    [textColor, bgColor, fontSize, textInput].forEach(el =>
+      el.addEventListener("input", updatePreview)
+    );
+
+    updatePreview();
+  </script>
+</body>
+</html>
